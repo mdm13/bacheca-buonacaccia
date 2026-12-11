@@ -40,7 +40,7 @@ const $ = (id) => document.getElementById(id);
 const el = {
   aggiornato: $("aggiornato"), preferitiBox: $("preferiti-box"), preferiti: $("preferiti"),
   formAppunta: $("form-appunta"), nomePreferito: $("nome-preferito"), annulla: $("annulla-appunta"),
-  q: $("q"), ordine: $("ordine"), branche: $("branche"), chipRegione: $("chip-regione"), chipTipo: $("chip-tipo"),
+  q: $("q"), ordine: $("ordine"), branche: $("branche"),
   pannello: $("pannello"), regioni: $("regioni"), tipo: $("tipo"), pieni: $("pieni"), daAprire: $("da-aprire"),
   regioniScelte: $("regioni-scelte"), scegliRegioni: $("scegli-regioni"), dialogo: $("dialogo-regioni"),
   chkNazionale: $("chk-nazionale"), nNazionale: $("n-nazionale"), mappa: $("mappa"), mappaTip: $("mappa-tip"),
@@ -48,7 +48,13 @@ const el = {
   dlgNessuna: $("dlg-nessuna"), dlgTutte: $("dlg-tutte"), dlgOk: $("dlg-ok"),
   appunta: $("appunta"), azzera: $("azzera"), risultati: $("risultati"), lista: $("lista"), vuoto: $("vuoto"),
   condividi: $("condividi"),
+  testata: $("testata"), cerca: $("cerca"), asideFiltri: $("filtri"), rapidi: $("rapidi"),
+  apriPreferiti: $("apri-preferiti"), etichettaPreferiti: $("etichetta-preferiti"), apriFiltri: $("apri-filtri"),
+  nFiltri: $("n-filtri"), riepilogo: $("riepilogo"), dlgPreferiti: $("dialogo-preferiti"), dlgFiltri: $("dialogo-filtri"),
+  slotPreferiti: $("slot-preferiti"), slotFiltri: $("slot-filtri"), preferitiVuoto: $("preferiti-vuoto"), filtriOk: $("filtri-ok"),
 };
+// Sotto i 960px preferiti e filtri stanno in due finestre invece che in strisce da scorrere di lato
+const PICCOLO = matchMedia("(max-width: 959px)");
 
 let eventi = [];
 let filtri = { ...DEFAULT };
@@ -232,11 +238,50 @@ function sincronizzaControlli() {
   renderChipRegioni();
   sincronizzaMappa();
   const n = filtra(eventi, filtri).length;
-  el.dlgOk.textContent = `Mostra ${n} ${n === 1 ? "evento" : "eventi"}`;
-  el.chipRegione.lastElementChild.textContent = descriviRegioni(filtri.r);
-  el.chipRegione.classList.toggle("is-set", !tutte(filtri.r, TUTTE_REGIONI));
-  el.chipTipo.firstElementChild.textContent = filtri.t || "Tutte le tipologie";
-  el.chipTipo.classList.toggle("is-set", !!filtri.t);
+  el.dlgOk.textContent = el.filtriOk.textContent = `Mostra ${contaEventi(n)}`;
+}
+
+/* ---------- schermi piccoli: barra e finestre ---------- */
+// Sposta i controlli (gli stessi nodi, con i loro listener) tra testata/colonna e le due finestre
+function sistemaLayout() {
+  if (PICCOLO.matches) {
+    el.slotPreferiti.append(el.preferitiBox);
+    el.slotFiltri.append(el.rapidi, el.pannello);
+  } else {
+    if (el.dlgPreferiti.open) el.dlgPreferiti.close();
+    if (el.dlgFiltri.open) el.dlgFiltri.close();
+    el.testata.insertBefore(el.preferitiBox, el.cerca);
+    el.asideFiltri.append(el.rapidi, el.pannello);
+  }
+}
+
+// Filtri diversi da quelli iniziali (la ricerca no: è sempre in vista)
+const filtriAttivi = (f) => [!tutte(f.r, TUTTE_REGIONI), !tutte(f.c, TUTTE_BRANCHE), !!f.t, f.pieni, f.daAprire, f.o !== DEFAULT.o]
+  .filter(Boolean).length;
+
+function renderBarra() {
+  const n = filtriAttivi(filtri);
+  el.nFiltri.hidden = !n;
+  el.nFiltri.textContent = n;
+  el.apriFiltri.setAttribute("aria-label", n ? `Filtri, ${n} ${n === 1 ? "attivo" : "attivi"}` : "Filtri");
+
+  el.apriPreferiti.hidden = !storageOk;
+  const attivo = preferiti.find((p) => stessiFiltri(p.filtri, filtri));
+  el.etichettaPreferiti.textContent = attivo ? attivo.nome : preferiti.length ? `Preferiti (${preferiti.length})` : "Preferiti";
+  el.apriPreferiti.classList.toggle("is-set", !!attivo);
+
+  const parti = [];
+  if (!tutte(filtri.r, TUTTE_REGIONI)) parti.push(descriviRegioni(filtri.r));
+  if (!tutte(filtri.c, TUTTE_BRANCHE)) {
+    // Con quasi tutte le categorie scelte è più corto dire quali mancano
+    const escluse = TUTTE_BRANCHE.filter((c) => !filtri.c.includes(c));
+    parti.push(!filtri.c.length ? "nessuna categoria" : escluse.length < filtri.c.length ? `senza ${escluse.join(", ")}` : filtri.c.join(", "));
+  }
+  if (filtri.t) parti.push(filtri.t);
+  if (filtri.daAprire) parti.push("solo da aprire");
+  if (filtri.pieni) parti.push("anche pieni");
+  el.riepilogo.textContent = parti.join(" · ");
+  el.riepilogo.hidden = !parti.length;
 }
 
 /* ---------- regioni: chip, finestra e mappa ---------- */
@@ -373,6 +418,8 @@ function apriRegioni() {
 /* ---------- render: preferiti ---------- */
 function renderPreferiti() {
   el.preferitiBox.hidden = !storageOk;
+  el.preferitiVuoto.hidden = preferiti.length > 0;
+  renderBarra();
   if (!storageOk) return;
   const items = preferiti.map((p, i) => {
     const li = document.createElement("li");
@@ -385,7 +432,7 @@ function renderPreferiti() {
       input.setAttribute("aria-label", `Rinomina ${p.nome}`);
       input.addEventListener("change", () => {
         const nome = input.value.trim();
-        if (nome) { p.nome = nome; scrivi(KEY_PREFERITI, preferiti); } else input.value = p.nome;
+        if (nome) { p.nome = nome; scrivi(KEY_PREFERITI, preferiti); renderBarra(); } else input.value = p.nome;
       });
       const del = document.createElement("button");
       del.type = "button";
@@ -412,6 +459,7 @@ function renderPreferiti() {
         btn.classList.remove("pushed");
         void btn.offsetWidth;
         btn.classList.add("pushed");
+        if (el.dlgPreferiti.open) el.dlgPreferiti.close();
         aggiorna(normalizza(p.filtri), true);
       });
       li.append(btn);
@@ -454,6 +502,11 @@ function suggerisciNome() {
   return parti.join(" ") || "Tutti gli eventi";
 }
 function apriFormAppunta() {
+  // Su schermo piccolo il modulo sta nella finestra dei preferiti
+  if (PICCOLO.matches) {
+    if (el.dlgFiltri.open) el.dlgFiltri.close();
+    if (!el.dlgPreferiti.open) el.dlgPreferiti.showModal();
+  }
   el.formAppunta.hidden = false;
   el.nomePreferito.value = suggerisciNome();
   el.nomePreferito.focus();
@@ -611,16 +664,15 @@ function collega() {
   el.appunta.addEventListener("click", apriFormAppunta);
   el.condividi.addEventListener("click", condividi);
   el.annulla.addEventListener("click", () => { el.formAppunta.hidden = true; });
-  el.chipTipo.addEventListener("click", () => {
-    const open = el.chipTipo.getAttribute("aria-expanded") !== "true";
-    el.pannello.classList.toggle("open", open);
-    el.chipTipo.setAttribute("aria-expanded", open);
-    if (open) {
-      el.tipo.focus({ preventScroll: true });
-      el.pannello.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }
+  el.apriPreferiti.addEventListener("click", () => el.dlgPreferiti.showModal());
+  el.apriFiltri.addEventListener("click", () => el.dlgFiltri.showModal());
+  el.filtriOk.addEventListener("click", () => el.dlgFiltri.close());
+  el.dlgPreferiti.addEventListener("close", () => {
+    el.formAppunta.hidden = true;
+    if (gestione) { gestione = false; renderPreferiti(); }
   });
-  el.chipRegione.addEventListener("click", apriRegioni);
+  document.querySelectorAll("[data-chiudi]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
+  PICCOLO.addEventListener("change", sistemaLayout);
   el.scegliRegioni.addEventListener("click", apriRegioni);
   el.chkNazionale.addEventListener("change", () => scegliRegione(NAZIONALE, el.chkNazionale.checked));
   el.btnMappa.addEventListener("click", () => impostaVista("mappa"));
@@ -628,7 +680,9 @@ function collega() {
   el.dlgNessuna.addEventListener("click", () => aggiorna({ r: [] }));
   el.dlgTutte.addEventListener("click", () => aggiorna({ r: [...TUTTE_REGIONI] }));
   // Clic sullo sfondo fuori dalla finestra: chiude
-  el.dialogo.addEventListener("click", (ev) => { if (ev.target === el.dialogo) el.dialogo.close(); });
+  for (const d of [el.dialogo, el.dlgPreferiti, el.dlgFiltri]) {
+    d.addEventListener("click", (ev) => { if (ev.target === d) d.close(); });
+  }
   el.mappa.addEventListener("pointerleave", () => {
     el.mappaTip.textContent = "Tocca una regione per sceglierla, toccala di nuovo per toglierla.";
   });
@@ -656,6 +710,7 @@ async function avvia() {
   preferiti = leggi(KEY_PREFERITI, []);
   if (!Array.isArray(preferiti)) preferiti = [];
   filtri = daQuery() || normalizza(leggi(KEY_ULTIMO, DEFAULT));
+  sistemaLayout();
   collega();
   renderPreferiti();
 

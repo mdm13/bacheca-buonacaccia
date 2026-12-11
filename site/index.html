@@ -42,7 +42,7 @@
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6ZM12 14v7"/></symbol>
 </svg>
 
-<header class="shell">
+<header class="shell" id="testata">
   <div class="shell-top">
     <h1>Bacheca eventi</h1>
     <div class="shell-tools">
@@ -64,16 +64,27 @@
     </form>
   </section>
 
-  <label class="search">
+  <label class="search" id="cerca">
     <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
     <span class="visually-hidden">Cerca</span>
     <input type="search" id="q" placeholder="Cerca evento, luogo, tipologia…" autocomplete="off" enterkeyhint="search">
   </label>
+
+  <!-- Schermi piccoli: preferiti e filtri si aprono in una finestra invece di scorrere di lato -->
+  <div class="mobile-bar">
+    <button type="button" class="bar-btn" id="apri-preferiti" aria-haspopup="dialog">
+      <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><span class="bar-label" id="etichetta-preferiti">Preferiti</span>
+    </button>
+    <button type="button" class="bar-btn" id="apri-filtri" aria-haspopup="dialog">
+      <svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg><span class="bar-label">Filtri</span><span class="badge" id="n-filtri" hidden></span>
+    </button>
+  </div>
+  <p class="bar-summary" id="riepilogo" hidden></p>
 </header>
 
 <div class="layout">
-  <aside class="filters" aria-label="Filtri">
-    <div class="quick">
+  <aside class="filters" id="filtri" aria-label="Filtri">
+    <div class="quick" id="rapidi">
       <label class="chip chip-select">
         <span class="chip-label">Ordina:</span>
         <select id="ordine">
@@ -81,12 +92,6 @@
           <option value="inizio">data inizio evento</option>
         </select>
       </label>
-      <button type="button" class="chip chip-more" id="chip-regione" aria-haspopup="dialog">
-        <svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg><span>Tutte le regioni</span>
-      </button>
-      <button type="button" class="chip chip-more" id="chip-tipo" data-focus="tipo" aria-expanded="false" aria-controls="pannello">
-        <span>Tutte le tipologie</span>
-      </button>
       <div class="branche" role="group" aria-labelledby="branche-titolo">
         <span class="group-head">
           <span class="group-title" id="branche-titolo">Categoria</span>
@@ -132,7 +137,32 @@
   </main>
 </div>
 
-<dialog class="regions-dialog" id="dialogo-regioni" aria-labelledby="dlg-titolo">
+<dialog class="modal sheet sheet-preferiti" id="dialogo-preferiti" aria-labelledby="pref-titolo">
+  <div class="dlg">
+    <header class="dlg-head">
+      <h2 id="pref-titolo">Filtri preferiti</h2>
+      <button type="button" class="icon-btn dlg-close" data-chiudi aria-label="Chiudi"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="dlg-body" id="slot-preferiti">
+      <p class="pin-empty" id="preferiti-vuoto">Nessun filtro appuntato. Imposta i filtri e appuntali qui: li ritrovi con un tocco.</p>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="modal sheet sheet-filtri" id="dialogo-filtri" aria-labelledby="filtri-titolo">
+  <div class="dlg">
+    <header class="dlg-head">
+      <h2 id="filtri-titolo">Filtri</h2>
+      <button type="button" class="icon-btn dlg-close" data-chiudi aria-label="Chiudi"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="dlg-body" id="slot-filtri"></div>
+    <footer class="dlg-foot">
+      <button type="button" class="btn btn-ink" id="filtri-ok">Mostra gli eventi</button>
+    </footer>
+  </div>
+</dialog>
+
+<dialog class="modal regions-dialog" id="dialogo-regioni" aria-labelledby="dlg-titolo">
   <form method="dialog" class="dlg">
     <header class="dlg-head">
       <h2 id="dlg-titolo">Scegli le regioni</h2>

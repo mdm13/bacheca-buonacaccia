@@ -37,7 +37,10 @@ Nella pagina:
   biglietto lo riapplica, **Modifica** permette di rinominarlo o eliminarlo;
 - l'ultimo filtro usato viene ripristinato alla visita successiva;
 - **Scegli regioni…** apre una finestra con la mappa d'Italia (clic sulle regioni) o l'elenco, più la
-  casella per gli eventi nazionali; le regioni scelte compaiono come chip nell'area filtri.
+  casella per gli eventi nazionali; le regioni scelte compaiono come chip nell'area filtri;
+- su schermi piccoli (sotto i 960px) i biglietti preferiti e i filtri non stanno in strisce da scorrere di lato:
+  sotto la ricerca ci sono due pulsanti, **Preferiti** (mostra il nome del preferito attivo) e **Filtri** (con il
+  numero di filtri attivi), che aprono una finestra ciascuno; una riga sotto riassume i filtri scelti.
 
 La mappa (`site/italia-regioni.svg`) è generata da `tools/genera_mappa.py` dai confini regionali
 **ISTAT** (licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), tramite
