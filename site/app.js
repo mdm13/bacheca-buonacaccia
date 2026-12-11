@@ -715,13 +715,7 @@ async function avvia() {
   renderPreferiti();
 
   try {
-    const resp = await fetch("eventi.json", { cache: "no-cache" });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const dati = await resp.json();
-    eventi = dati.eventi.map(prepara);
-    const agg = new Date(dati.aggiornato);
-    el.aggiornato.textContent = `Aggiornata ${fmtOra.format(agg)}`;
-    el.aggiornato.title = `Dati scaricati da BuonaCaccia il ${agg.toLocaleString("it-IT")}`;
+    await caricaDati();
   } catch (err) {
     el.aggiornato.textContent = "Dati non disponibili";
     el.lista.setAttribute("aria-busy", "false");
@@ -735,6 +729,55 @@ async function avvia() {
 
   costruisciControlli();
   render();
+  document.addEventListener("visibilitychange", alRitorno);
+}
+
+/* ---------- aggiornamento dell'app installata ---------- */
+// L'app installata non ha service worker: è sempre il sito pubblicato. Ma il telefono la tiene aperta in
+// background e, tornandoci, mostra la pagina com'era. Al ritorno in primo piano controlla quindi se c'è un
+// nuovo rilascio (version.json, scritto dalla GitHub Action) e ricarica; se no rilegge solo i dati.
+const VERSIONE = document.querySelector('meta[name="versione"]')?.content || "dev";
+const KEY_RICARICA = "buonacaccia.ricaricata";
+const PAUSA_MIN = 60_000;
+let nascostaDa = 0;
+let aggiornatoIl = "";
+
+// Legge eventi.json; restituisce true se i dati sono diversi da quelli già mostrati
+async function caricaDati() {
+  const resp = await fetch("eventi.json", { cache: "no-cache" });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const dati = await resp.json();
+  if (dati.aggiornato === aggiornatoIl) return false;
+  aggiornatoIl = dati.aggiornato;
+  eventi = dati.eventi.map(prepara);
+  const agg = new Date(dati.aggiornato);
+  el.aggiornato.textContent = `Aggiornata ${fmtOra.format(agg)}`;
+  el.aggiornato.title = `Dati scaricati da BuonaCaccia il ${agg.toLocaleString("it-IT")}`;
+  return true;
+}
+
+async function alRitorno() {
+  if (document.hidden) { nascostaDa = Date.now(); return; }
+  if (!nascostaDa || Date.now() - nascostaDa < PAUSA_MIN) return;
+  nascostaDa = 0;
+  try {
+    if (VERSIONE !== "dev") {
+      const resp = await fetch("version.json", { cache: "no-store" });
+      const { versione } = resp.ok ? await resp.json() : {};
+      // Una sola ricarica per versione: se index.html arriva ancora dalla cache, niente ricariche a catena
+      if (versione && versione !== VERSIONE && sessionStorage.getItem(KEY_RICARICA) !== versione) {
+        sessionStorage.setItem(KEY_RICARICA, versione);
+        location.reload();
+        return;
+      }
+    }
+    if (await caricaDati()) {
+      costruisciControlli();
+      render();
+    }
+  } catch {
+    // offline o errore di rete: resta quello che c'è
+  }
 }
 
 avvia();

@@ -26,6 +26,14 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Scarica gli eventi da BuonaCaccia
         run: uv run buonacaccia --json site/eventi.json
+      - name: Marca la versione
+        # L'app installata confronta il meta "versione" con version.json e si ricarica quando cambia;
+        # ?v= sugli asset evita che il telefono mescoli file vecchi e nuovi dalla cache
+        run: |
+          v="${GITHUB_SHA::7}"
+          echo "{\"versione\": \"$v\"}" > site/version.json
+          sed -i "s/content=\"dev\"/content=\"$v\"/; s/?v=dev/?v=$v/g" site/index.html
+          grep -q "content=\"$v\"" site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

@@ -50,6 +50,14 @@ La pagina si può installare come app (*Aggiungi a Home* su iPhone, *Installa ap
 Edge): nome e icona vengono da `site/manifest.webmanifest` e `site/icons/`. Le icone ridisegnano
 `site/favicon.svg`; se cambia, rigenerale con `uv run --with pillow python tools/genera_icone.py`.
 
+L'app installata si aggiorna da sola. Non ha service worker, di proposito: è sempre il sito pubblicato. Il
+telefono però la tiene aperta in background, quindi quando torna in primo piano (dopo almeno un minuto) la
+pagina rilegge `eventi.json` e, se nel frattempo c'è stato un rilascio, si ricarica. La GitHub Action scrive
+lo SHA del commit in `site/version.json`, nel meta `versione` e nei `?v=` di `app.js` e `style.css` di
+`index.html`; in locale restano `dev` e il controllo di versione è spento. Se un giorno si aggiunge un service
+worker (per esempio per l'uso offline) deve essere *network-first* e versionato, altrimenti le app installate
+restano ferme alla versione in cache.
+
 Lo stesso script disegna `site/og-image.png`, l'anteprima mostrata da WhatsApp, Telegram e social quando si
 condivide un link. È la stessa per ogni selezione (il sito è statico e WhatsApp non esegue il JavaScript):
 il dettaglio della selezione sta nel testo del messaggio. I tag `og:` in `site/index.html` usano l'indirizzo
